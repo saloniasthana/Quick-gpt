@@ -7,7 +7,7 @@ The platform integrates powerful AI models like **Gemini/OpenAI** and handles me
 
 ---
 
-DEMO LINK-  https://quick-gpt-zeta-ten.vercel.app/ 
+Live LINK-  https://quick-gpt-zeta-ten.vercel.app/
 
 ## ✨ Key Highlights
 
