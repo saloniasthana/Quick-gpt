@@ -97,7 +97,7 @@ export const purchasePlan = async (req, res) => {
         transactionId: transaction._id.toString(),
         appId: "quickgpt",
       },
-      // expires_at hata diya jaise pehle discuss kiya
+      
     });
 
     return res.json({ success: true, url: session.url });

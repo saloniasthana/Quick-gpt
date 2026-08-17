@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useAppContext } from '../context/AppContext';
 import { assets } from '../assets/assets';
@@ -44,7 +44,51 @@ const Login = () => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const googleButtonRef = useRef(null);
   const { axios, setToken, theme } = useAppContext();
+
+  const handleGoogleCredential = async (response) => {
+    try {
+      const { data } = await axios.post('/api/user/google-login', {
+        credential: response.credential,
+      });
+
+      if (data.success) {
+        setToken(data.token);
+        localStorage.setItem('token', data.token);
+        toast.success('Login successful');
+      } else {
+        toast.error(data.message || 'Google login failed');
+      }
+    } catch (error) {
+      toast.error(error.message || 'Google login failed');
+    }
+  };
+
+  useEffect(() => {
+    const initializeGoogleButton = () => {
+      if (!window.google || !googleButtonRef.current) return;
+      window.google.accounts.id.initialize({
+        client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID,
+        callback: handleGoogleCredential,
+      });
+      window.google.accounts.id.renderButton(googleButtonRef.current, {
+        theme: 'outline',
+        size: 'large',
+        width: 320,
+      });
+    };
+
+    if (window.google) {
+      initializeGoogleButton();
+    } else {
+      const script = document.createElement('script');
+      script.src = 'https://accounts.google.com/gsi/client';
+      script.async = true;
+      script.onload = initializeGoogleButton;
+      document.body.appendChild(script);
+    }
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -69,11 +113,7 @@ const Login = () => {
   };
 
   return (
-    <form
-      key={state}
-      onSubmit={handleSubmit}
-      className="flex flex-col gap-4 m-auto items-start p-8 py-10 w-80 sm:w-[384px] text-gray-500 dark:text-[#B1A6C0] rounded-2xl shadow-2xl shadow-purple-950/40 border border-white/40 dark:border-white/10 bg-white/95 dark:bg-[#1B1224]/90 backdrop-blur-xl animate-[fadeSlideUp_0.4s_ease-out]"
-    >
+    <div className="flex flex-col gap-4 m-auto items-center p-8 py-10 w-80 sm:w-[384px] text-gray-500 dark:text-[#B1A6C0] rounded-2xl shadow-2xl shadow-purple-950/40 border border-white/40 dark:border-white/10 bg-white/95 dark:bg-[#1B1224]/90 backdrop-blur-xl animate-[fadeSlideUp_0.4s_ease-out]">
       <div className="w-full flex flex-col items-center gap-2 mb-1">
         <img
           src={theme === 'dark' ? assets.logo_full : assets.logo_full_dark}
@@ -84,6 +124,16 @@ const Login = () => {
           {state === 'login' ? 'Welcome back! Please login to continue.' : 'Create an account to get started.'}
         </p>
       </div>
+
+      <div ref={googleButtonRef} className="w-full flex justify-center" />
+
+      <div className="flex items-center gap-3 w-full text-xs text-gray-400 dark:text-[#B1A6C0]">
+        <div className="flex-1 h-px bg-gray-200 dark:bg-white/10" />
+        OR
+        <div className="flex-1 h-px bg-gray-200 dark:bg-white/10" />
+      </div>
+
+      <form key={state} onSubmit={handleSubmit} className="flex flex-col gap-4 w-full items-start">
 
       {state === 'register' && (
         <div className="w-full">
@@ -178,7 +228,8 @@ const Login = () => {
         )}
         {state === 'register' ? 'Create Account' : 'Login'}
       </button>
-    </form>
+      </form>
+    </div>
   );
 };
 
