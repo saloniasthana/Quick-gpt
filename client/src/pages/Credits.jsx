@@ -154,12 +154,17 @@ const Credits = () => {
         {plans.map((plan) => (
           <div
             key={plan._id}
-            className={`border border-gray-200 dark:border-purple-700 rounded-lg shadow hover:shadow-lg transition-shadow p-6 min-w-[300px] flex flex-col ${
+            className={`relative border rounded-lg shadow hover:shadow-lg transition-shadow p-6 min-w-[300px] flex flex-col ${
               plan._id === 'pro'
-                ? 'bg-purple-50 dark:bg-purple-900'
-                : 'bg-white dark:bg-transparent'
+                ? 'border-purple-400 dark:border-purple-500 bg-purple-50 dark:bg-purple-900'
+                : 'border-gray-200 dark:border-purple-700 bg-white dark:bg-transparent'
             }`}
           >
+            {plan._id === 'pro' && (
+              <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-[#A456F7] to-[#3D81F6] text-white text-xs font-medium px-3 py-1 rounded-full shadow-md whitespace-nowrap">
+                Most Popular
+              </span>
+            )}
             <div className="flex-1">
               <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
                 {plan.name}

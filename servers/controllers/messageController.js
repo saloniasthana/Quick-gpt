@@ -21,7 +21,7 @@ export const textMessageController = async (req, res) => {
         chat.messages.push({ role:"user", content:prompt,timestamp:Date.now(), isImage:false })
 
      const {choices} = await openai.chat.completions.create({
-    model: "gemini-2.0-flash",
+    model: "gemini-flash-latest",
     messages: [
         
         {
@@ -69,15 +69,27 @@ export const imageMessageController=async(req,res)=>{
        const encodedPrompt= encodeURIComponent(prompt)
        
     // construct imagekit AI generation URL
-    const generatedImageUrl=`${process.env.IMAGEKIT_URL_ENDPOINT}/
-    ik-genimg-prompt-${encodedPrompt}/quickgpt/${Date.now()}.png?tr=w-800,
-    h-800`;
+    const generatedImageUrl=`${process.env.IMAGEKIT_URL_ENDPOINT}/ik-genimg-prompt-${encodedPrompt}/quickgpt/${Date.now()}.png?tr=w-800,h-800`;
 
-    // trigger generation by fetching from imagekit
-    const aiImageResponse = await axios.get(generatedImageUrl,{responseType:"arraybuffer"})
+    // ImageKit generates the AI image asynchronously: the first fetch(es) return a small
+    // "asset is currently being prepared" placeholder (text/html) instead of the actual image,
+    // so poll until a real image comes back (by content-type) or we give up. It can take up to
+    // ~50s, and the returned format isn't guaranteed to be PNG (often comes back as JPEG).
+    let aiImageResponse;
+    let isReady = false;
+    for (let attempt = 0; attempt < 25 && !isReady; attempt++) {
+        aiImageResponse = await axios.get(generatedImageUrl, { responseType: "arraybuffer" });
+        isReady = (aiImageResponse.headers['content-type'] || '').startsWith('image/');
+        if (!isReady) await new Promise((resolve) => setTimeout(resolve, 2500));
+    }
+    if (!isReady) {
+        throw new Error("Image generation timed out, please try again");
+    }
+
+    const imageContentType = aiImageResponse.headers['content-type'];
 
     // convert to base64
-    const base64Image=`data:image/png;base64,${Buffer.from(aiImageResponse.data, 'binary').toString('base64')}`;
+    const base64Image=`data:${imageContentType};base64,${Buffer.from(aiImageResponse.data, 'binary').toString('base64')}`;
 
     // upload to imagekit media library
     const uploadResponse=await imagekit.upload({
@@ -93,14 +105,14 @@ export const imageMessageController=async(req,res)=>{
         isImage:true,
          isPublished:Boolean(isPublished),
         }
-        
-        res.json({success:true,reply})
-    
+
         chat.messages.push(reply)
         await chat.save()
 
-        await User.updateOne({_id:userId}, {$inc: {credits:-2}}) 
-        
+        await User.updateOne({_id:userId}, {$inc: {credits:-2}})
+
+        res.json({success:true,reply})
+
     } catch(error){
         res.json({success:false, message:error.message})
     }

@@ -134,10 +134,40 @@ import { useAppContext } from '../context/AppContext'
 import moment from 'moment'
 import toast from 'react-hot-toast'
 
+const confirmToast = (message) =>
+  new Promise((resolve) => {
+    toast.custom((t) => (
+      <div
+        className={`bg-white dark:bg-[#1B1224] border border-gray-200 dark:border-white/10 shadow-xl rounded-lg p-4 flex flex-col gap-3 w-72 ${
+          t.visible ? 'animate-[fadeSlideUp_0.2s_ease-out]' : 'opacity-0'
+        }`}
+      >
+        <p className="text-sm text-gray-700 dark:text-[#B1A6C0]">{message}</p>
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => { toast.dismiss(t.id); resolve(false); }}
+            className="text-xs px-3 py-1.5 rounded-md border border-gray-300 dark:border-white/15 text-gray-600 dark:text-[#B1A6C0] hover:bg-gray-100 dark:hover:bg-white/5 cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={() => { toast.dismiss(t.id); resolve(true); }}
+            className="text-xs px-3 py-1.5 rounded-md bg-red-600 hover:bg-red-700 text-white cursor-pointer"
+          >
+            Delete
+          </button>
+        </div>
+      </div>
+    ), { duration: Infinity });
+  });
+
 const Sidebar = ({ isMenuOpen, setIsMenuOpen }) => {
 
   const {
     chats,
+    selectedChat,
     setSelectedChat,
     theme,
     setTheme,
@@ -159,12 +189,15 @@ const Sidebar = ({ isMenuOpen, setIsMenuOpen }) => {
     toast.success('Logged out successfully')
   }
 
-  const deleteChat = async (e, chatId) => {
-    try {
-      e.stopPropagation();
-      const confirm = window.confirm('Are you sure you want to delete this chat')
-      if (!confirm) return;
+  const requestDeleteChat = async (e, chatId) => {
+    e.stopPropagation();
+    const confirmed = await confirmToast('Are you sure you want to delete this chat?')
+    if (!confirmed) return;
+    await toast.promise(deleteChat(chatId), { loading: 'deleting...' })
+  }
 
+  const deleteChat = async (chatId) => {
+    try {
       const { data } = await axios.post(
         '/api/chat/delete',
         { chatId },
@@ -219,33 +252,35 @@ const Sidebar = ({ isMenuOpen, setIsMenuOpen }) => {
               ? chat.messages[0]?.content.toLowerCase().includes(search.toLowerCase())
               : chat.name.toLowerCase().includes(search.toLowerCase())
           )
-          .map((chat, index) => (
-            <div
-              onClick={() => { navigate('/'); setSelectedChat(chat); setIsMenuOpen(false) }}
-              key={chat._id || index}   // ✅ _id use kiya
-              className='p-2 px-4 dark:bg-[#57317C]/10 border border-gray-300 dark:border-[#80609F]/15 rounded-md cursor-pointer flex justify-between group'
-            >
-              <div>
-                <p className='truncate w-full'>
-                  {chat.messages.length > 0 ? chat.messages[0].content.slice(0, 32) : chat.name}
-                </p>
-                <p className='text-xs text-gray-500 dark:text-[#B1A6C0]'>
-                  {moment(chat.updatedAt).fromNow()}
-                </p>
+          .map((chat, index) => {
+            const isActive = selectedChat?._id === chat._id;
+            return (
+              <div
+                onClick={() => { navigate('/'); setSelectedChat(chat); setIsMenuOpen(false) }}
+                key={chat._id || index}   // ✅ _id use kiya
+                className={`p-2 px-4 border rounded-md cursor-pointer flex justify-between group transition-colors ${
+                  isActive
+                    ? 'bg-purple-100 dark:bg-[#57317C]/50 border-purple-400 dark:border-[#A456F7]/70 ring-1 ring-purple-300 dark:ring-[#A456F7]/40'
+                    : 'dark:bg-[#57317C]/10 border-gray-300 dark:border-[#80609F]/15 hover:bg-gray-50 dark:hover:bg-[#57317C]/20'
+                }`}
+              >
+                <div>
+                  <p className={`truncate w-full ${isActive ? 'text-purple-700 dark:text-white font-medium' : ''}`}>
+                    {chat.messages.length > 0 ? chat.messages[0].content.slice(0, 32) : chat.name}
+                  </p>
+                  <p className='text-xs text-gray-500 dark:text-[#B1A6C0]'>
+                    {moment(chat.updatedAt).fromNow()}
+                  </p>
+                </div>
+                <img
+                  src={assets.bin_icon}
+                  className='hidden group-hover:block w-4 cursor-pointer not-dark:invert'
+                  alt=""
+                  onClick={e => requestDeleteChat(e, chat._id)}
+                />
               </div>
-              <img
-                src={assets.bin_icon}
-                className='hidden group-hover:block w-4 cursor-pointer not-dark:invert'
-                alt=""
-                onClick={e =>
-                  toast.promise(
-                    deleteChat(e, chat._id),
-                    { loading: 'deleting...' }
-                  )
-                }
-              />
-            </div>
-          ))}
+            );
+          })}
       </div>
 
       {/* community images */}

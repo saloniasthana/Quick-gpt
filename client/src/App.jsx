@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Sidebar from './components/Sidebar';
+import LoginBackdrop from './components/LoginBackdrop';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import Credits from './pages/Credits';
 import Community from './pages/Community';
@@ -24,7 +25,23 @@ const App = () => {
   return (
     <>
       {/* Toasts visible globally */}
-      <Toaster />
+      <Toaster
+        toastOptions={{
+          style: {
+            background: 'linear-gradient(135deg, #A456F7, #3D81F6)',
+            color: '#fff',
+            borderRadius: '10px',
+            fontSize: '14px',
+          },
+          success: {
+            iconTheme: { primary: '#fff', secondary: '#7C3AED' },
+          },
+          error: {
+            style: { background: '#dc2626' },
+            iconTheme: { primary: '#fff', secondary: '#dc2626' },
+          },
+        }}
+      />
 
       {user ? (
         <div className="dark:bg-gradient-to-b from-[#242124] to-[#000000] dark:text-white h-screen flex w-screen">
@@ -52,9 +69,19 @@ const App = () => {
           </div>
         </div>
       ) : (
-        // Login view
-        <div className="bg-gradient-to-b from-[#242124] to-[#000000] flex items-center justify-center h-screen w-screen">
-          <Login />
+        // Login view — blurred app preview behind a glass login card
+        <div className="relative h-screen w-screen overflow-hidden bg-gradient-to-b from-[#242124] to-[#000000]">
+          <div className="absolute inset-0 scale-105 opacity-70 pointer-events-none select-none">
+            <LoginBackdrop />
+          </div>
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-md" />
+
+          <div className="absolute -top-32 -left-32 w-96 h-96 bg-purple-600/30 rounded-full blur-3xl" />
+          <div className="absolute -bottom-32 -right-24 w-96 h-96 bg-blue-600/30 rounded-full blur-3xl" />
+
+          <div className="relative h-full w-full flex items-center justify-center p-4">
+            <Login />
+          </div>
         </div>
       )}
     </>

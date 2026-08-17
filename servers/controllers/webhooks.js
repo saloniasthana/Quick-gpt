@@ -13,7 +13,7 @@ export const stripeWebhooks = async (request, response) => {
 
   try {
     event = stripe.webhooks.constructEvent(
-      request.rawBody,               // IMPORTANT
+      request.body,               // Buffer set by express.raw() in server.js
       sig,
       process.env.STRIPE_WEBHOOK_SECRET
     );
