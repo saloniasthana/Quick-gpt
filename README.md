@@ -69,12 +69,3 @@ Live LINK-  https://quick-gpt-zeta-ten.vercel.app/
 
 ---
 
-## 📌 Project Status
-🚧 Actively developed | Open to enhancements and feature expansion  
-
----
-
-
-## 👩‍💻 Maintainer
-**Saloni Asthana**
-
